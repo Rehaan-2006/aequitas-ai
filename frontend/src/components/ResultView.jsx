@@ -5,7 +5,7 @@ const OUTCOME_LABELS = {
   no_retrieval_results: 'No results found',
 }
 
-export default function ResultView({ result }) {
+export default function ResultView({ result, modelLabel }) {
   if (!result) return null
 
   return (
@@ -52,6 +52,12 @@ export default function ResultView({ result }) {
             {JSON.stringify(result.trace, null, 2)}
           </pre>
         </details>
+      )}
+
+      {modelLabel && (
+        <p style={{ fontSize: 12, color: '#666', marginTop: 12, marginBottom: 0 }}>
+          Answered with {modelLabel}
+        </p>
       )}
     </div>
   )

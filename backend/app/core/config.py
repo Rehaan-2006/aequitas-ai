@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     # LLM provider
     llm_provider_api_key: str = ""
+    gemini_api_key: str = ""
 
     # Agent models (Openrouter model slugs) — reasoning-heavy agents get a
     # Sonnet-class model; cheaper/simpler agents can add their own setting
@@ -78,3 +79,9 @@ settings = Settings()
 # module having to build its own Provider/api_key wiring.
 if settings.llm_provider_api_key:
     os.environ.setdefault("OPENROUTER_API_KEY", settings.llm_provider_api_key)
+
+# PydanticAI's GoogleProvider reads `GOOGLE_API_KEY` or `GEMINI_API_KEY`
+# from the environment by default. Bridge it from settings so agents can
+# use plain "google:<model>" model strings.
+if settings.gemini_api_key:
+    os.environ.setdefault("GEMINI_API_KEY", settings.gemini_api_key)

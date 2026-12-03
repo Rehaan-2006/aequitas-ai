@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.db.supabase_client import get_supabase_client
 from app.services.drafting import draft_document, DraftResult
 from app.services.credits import ensure_credits_row, check_and_deduct_credits
+from app.services.llm_selection import ensure_valid_model, provider_http_exception, use_model
 from app.services.reasoning_agent import ReasoningResult
 from app.services.retrieval import CaseChunk
 
@@ -21,11 +22,13 @@ router = APIRouter(prefix="/api", tags=["draft"])
 class DraftRequest(BaseModel):
     thread_id: str
     template_id: str
+    model: str | None = None
 
 
 class DraftResponse(BaseModel):
     draft_id: str
     draft: DraftResult
+    model_used: str | None = None
 
 
 @router.post("/draft", response_model=DraftResponse)
@@ -42,6 +45,7 @@ def create_draft(
     Returns:
         draft_id (the saved legal_drafts row) and the full draft result
     """
+    ensure_valid_model(request.model)
     client = get_supabase_client()
 
     # Fetch the research thread, verify ownership
@@ -105,17 +109,15 @@ def create_draft(
     
     # Draft the document
     try:
-        draft_result = draft_document(
-            query=thread.get("query", ""),
-            irac_result=irac_result,
-            verified_chunks=verified_chunks,
-            template_id=request.template_id,
-        )
+        with use_model(request.model):
+            draft_result = draft_document(
+                query=thread.get("query", ""),
+                irac_result=irac_result,
+                verified_chunks=verified_chunks,
+                template_id=request.template_id,
+            )
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Drafting failed: {str(e)}",
-        )
+        raise provider_http_exception(e, prefix="Drafting failed")
 
     # Persist the draft
     try:
@@ -134,6 +136,7 @@ def create_draft(
         return DraftResponse(
             draft_id=draft_id,
             draft=draft_result,
+            model_used=request.model,
         )
     except Exception as e:
         raise HTTPException(

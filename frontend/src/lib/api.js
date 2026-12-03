@@ -26,8 +26,15 @@ async function request(path, { method = 'GET', accessToken, body } = {}) {
 }
 
 export const api = {
-  research: (accessToken, payload) =>
-    request('/api/research', { method: 'POST', accessToken, body: payload }),
+  listModels: (accessToken) =>
+    request('/api/models', { accessToken }),
+
+  research: (accessToken, payload, model) =>
+    request('/api/research', {
+      method: 'POST',
+      accessToken,
+      body: model ? { ...payload, model } : payload,
+    }),
 
   listThreads: (accessToken) =>
     request('/api/threads', { accessToken }),
@@ -44,8 +51,14 @@ export const api = {
   listTemplates: (accessToken) =>
     request('/api/templates', { accessToken }),
 
-  createDraft: (accessToken, threadId, templateId) =>
-    request('/api/draft', { method: 'POST', accessToken, body: { thread_id: threadId, template_id: templateId } }),
+  createDraft: (accessToken, threadId, templateId, model) =>
+    request('/api/draft', {
+      method: 'POST',
+      accessToken,
+      body: model
+        ? { thread_id: threadId, template_id: templateId, model }
+        : { thread_id: threadId, template_id: templateId },
+    }),
 
   approveDraft: (accessToken, draftId) =>
     request(`/api/draft/${draftId}/approve`, { method: 'POST', accessToken }),

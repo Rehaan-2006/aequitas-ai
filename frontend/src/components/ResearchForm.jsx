@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../lib/api'
 
-export default function ResearchForm({ accessToken, onResult }) {
+export default function ResearchForm({ accessToken, selectedModel, onResult }) {
   const [query, setQuery] = useState('')
   const [jurisdiction, setJurisdiction] = useState('')
   const [dateFrom, setDateFrom] = useState('')
@@ -14,13 +14,17 @@ export default function ResearchForm({ accessToken, onResult }) {
     setError(null)
     setLoading(true)
     try {
-      const response = await api.research(accessToken, {
-        query,
-        jurisdiction: jurisdiction || null,
-        date_from: dateFrom || null,
-        date_to: dateTo || null,
-      })
-      onResult(response.thread_id, response.result)
+      const response = await api.research(
+        accessToken,
+        {
+          query,
+          jurisdiction: jurisdiction || null,
+          date_from: dateFrom || null,
+          date_to: dateTo || null,
+        },
+        selectedModel || null,
+      )
+      onResult(response.thread_id, response.result, response.model_used)
     } catch (err) {
       setError(err.message)
     } finally {

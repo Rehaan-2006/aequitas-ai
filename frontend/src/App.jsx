@@ -6,11 +6,15 @@ import ResearchForm from './components/ResearchForm'
 import ResultView from './components/ResultView'
 import ThreadsList from './components/ThreadsList'
 import DraftPanel from './components/DraftPanel'
+import ModelSelector from './components/ModelSelector'
 
 function App() {
   const [session, setSession] = useState(undefined)
   const [activeThreadId, setActiveThreadId] = useState(null)
   const [activeResult, setActiveResult] = useState(null)
+  const [activeModelUsed, setActiveModelUsed] = useState(null)
+  const [selectedModel, setSelectedModel] = useState(() => localStorage.getItem('aequitas.model') ?? '')
+  const [models, setModels] = useState([])
   const [threadsRefreshKey, setThreadsRefreshKey] = useState(0)
   const [threadLoadError, setThreadLoadError] = useState(null)
 
@@ -32,9 +36,15 @@ function App() {
 
   const accessToken = session.access_token
 
-  function handleNewResult(threadId, result) {
+  function getModelLabel(modelId) {
+    if (!modelId) return null
+    return models.find((m) => m.id === modelId)?.label || modelId
+  }
+
+  function handleNewResult(threadId, result, modelUsed) {
     setActiveThreadId(threadId)
     setActiveResult(result)
+    setActiveModelUsed(modelUsed || null)
     setThreadsRefreshKey((k) => k + 1)
   }
 
@@ -44,6 +54,7 @@ function App() {
       const thread = await api.getThread(accessToken, threadId)
       setActiveThreadId(thread.id)
       setActiveResult(thread.result)
+      setActiveModelUsed(null)
     } catch (err) {
       setThreadLoadError(err.message)
     }
@@ -51,21 +62,32 @@ function App() {
 
   return (
     <div style={{ fontFamily: 'sans-serif', maxWidth: 900, margin: '0 auto', padding: 24 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <h1>Aequitas AI</h1>
-        <div>
-          <span style={{ marginRight: 12, color: '#555' }}>{session.user.email}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <ModelSelector
+            accessToken={accessToken}
+            value={selectedModel}
+            onChange={setSelectedModel}
+            onModelsLoaded={setModels}
+          />
+          <span style={{ color: '#555' }}>{session.user.email}</span>
           <button onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </div>
 
-      <ResearchForm accessToken={accessToken} onResult={handleNewResult} />
+      <ResearchForm accessToken={accessToken} selectedModel={selectedModel} onResult={handleNewResult} />
 
       {threadLoadError && <p style={{ color: '#b91c1c' }}>{threadLoadError}</p>}
 
-      <ResultView result={activeResult} />
+      <ResultView result={activeResult} modelLabel={getModelLabel(activeModelUsed)} />
 
-      {activeThreadId && <DraftPanel accessToken={accessToken} threadId={activeThreadId} />}
+      <DraftPanel
+        accessToken={accessToken}
+        threadId={activeThreadId}
+        selectedModel={selectedModel}
+        getModelLabel={getModelLabel}
+      />
 
       <ThreadsList
         accessToken={accessToken}

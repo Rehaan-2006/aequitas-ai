@@ -11,7 +11,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "sentence-transformers>=6.1.0",
     "supabase>=2.31.0",
-    "pydantic-ai-slim[openai]>=2.51.0",
+    "pydantic-ai-slim[google,openai]>=2.51.0",
 ]
 
 [dependency-groups]
