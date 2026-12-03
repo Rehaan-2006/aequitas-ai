@@ -19,6 +19,16 @@ export function AuthProvider({ children }) {
     if (error) throw error
   }
 
+  async function signInWithGoogle(redirectPath = '/dashboard') {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}${redirectPath}`,
+      },
+    })
+    if (error) throw error
+  }
+
   async function signUp(email, password) {
     const { error, data } = await supabase.auth.signUp({ email, password })
     if (error) throw error
@@ -37,6 +47,7 @@ export function AuthProvider({ children }) {
         accessToken: session?.access_token ?? null,
         loading: session === undefined,
         signIn,
+        signInWithGoogle,
         signUp,
         signOut,
       }}
