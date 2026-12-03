@@ -5,11 +5,9 @@ citation it shows a user, and abstains rather than guesses when it can't
 confirm something. Benchmarked against published hallucination-rate baselines
 for general-purpose LLMs and commercial legal-AI tools.
 
-Full build plan: [`docs/build-plan.md`](docs/build-plan.md). Read it before
-starting any module — it defines build order, tech stack, and a hard
-"definition of done" gate per module.
+Full build plan: [`docs/aequitas-ai-build-plan.md`](docs/aequitas-ai-build-plan.md). Current status and architecture decisions live in [`docs/aequitas-ai-project-status.md`](docs/aequitas-ai-project-status.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-**Status: Module 0 (Repo & Environment Setup) — done.**
+**Status: Backend API (Modules 0–9 + per-request Gemini/OpenRouter LLM selection), Evaluation (Module 16), and Multi-Page Frontend (Modules 10–12 + placeholder pricing) complete. Document Audit (9.5/13), PDF/DOCX export, live billing (14), and deployment (15) remain open.**
 
 ---
 
@@ -21,7 +19,12 @@ cd aequitas-ai
 
 # Backend
 cd backend
-cp .env.example .env      
+cp .env.example .env
+cd ..
+
+# Frontend
+cd frontend
+cp .env.example .env
 cd ..
 
 # Everything, via Docker
@@ -29,7 +32,7 @@ docker compose up
 ```
 
 - Backend: http://localhost:8000/health → `{"status": "ok"}`
-- Frontend: http://localhost:5173 → blank page (nothing built yet, by design — see Module 0's definition of done in the build plan)
+- Frontend: http://localhost:5173 → Aequitas AI web app (landing, auth, dashboard, research chat, drafting, pricing, profile)
 
 Or run each side natively without Docker — see `backend/README.md` and
 `frontend/README.md`.
@@ -49,11 +52,11 @@ docs/       Build plan and (later) architecture notes.
 | Layer            | Choice                                  |
 | ---------------- | ---------------------------------------- |
 | Backend          | FastAPI (Python), managed with `uv`      |
-| Agents           | PydanticAI (from Module 4 onward)        |
-| Frontend         | React (Vite) + Tailwind CSS              |
+| Agents / LLMs    | PydanticAI (OpenRouter + Google Gemini API) |
+| Frontend         | React (Vite) + Tailwind CSS v4 + React Router |
 | Database/Auth    | Supabase (Postgres + Auth + Storage)     |
-| Vector search     | pgvector (from Module 1 onward)          |
-| Hosting (planned) | Backend on Render/Fly.io, frontend on Vercel |
+| Vector search    | pgvector (`BAAI/bge-base-en-v1.5`)       |
+| Hosting (planned)| Backend on Render/Fly.io, frontend on Vercel |
 
 Full rationale for each choice is in the build plan.
 
